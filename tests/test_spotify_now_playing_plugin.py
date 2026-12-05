@@ -19,15 +19,22 @@ def plugin_config():
 
 
 def test_quote_collection_is_curated_and_complete():
-    original_quotes = [quote for quote in MOTIVATIONAL_QUOTES if quote.author == "InkyPi Collection"]
-    famous_quotes = [quote for quote in MOTIVATIONAL_QUOTES if quote.author != "InkyPi Collection"]
-
+    requested_authors = {
+        "Sensei Wu", "Sun Tzu", "Aristotle", "William Shakespeare",
+        "Martin Luther King Jr.", "Barack Obama", "Michelle Obama",
+        "Leonardo da Vinci", "Walt Disney", "J.K. Rowling",
+        "Arnold Schwarzenegger", "Bill Gates", "Elon Musk", "Warren Buffett",
+        "Benjamin Franklin", "Abraham Lincoln", "Anne Frank", "Stephen Hawking",
+        "Dr. Seuss", "Steve Jobs", "Magnus Carlsen", "Albert Einstein",
+        "Isaac Newton", "Charles Darwin", "Nikola Tesla", "Garry Kasparov",
+    }
     assert len(MOTIVATIONAL_QUOTES) == 100
-    assert len(original_quotes) == 50
-    assert len(famous_quotes) == 50
-    assert len({quote.text for quote in MOTIVATIONAL_QUOTES}) == 100
+    assert {quote.author for quote in MOTIVATIONAL_QUOTES} == requested_authors
+    assert len({quote.text.casefold() for quote in MOTIVATIONAL_QUOTES}) == 100
     assert all(quote.text and quote.author and quote.source for quote in MOTIVATIONAL_QUOTES)
     assert all(1 <= len(quote.text.split()) <= 15 for quote in MOTIVATIONAL_QUOTES)
+    assert all("InkyPi" not in quote.author for quote in MOTIVATIONAL_QUOTES)
+    assert all("Ninjago" in quote.source for quote in MOTIVATIONAL_QUOTES if quote.author == "Sensei Wu")
 
 
 def test_plugin_builds_playing_params(monkeypatch):
