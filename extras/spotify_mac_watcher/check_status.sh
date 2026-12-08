@@ -7,15 +7,30 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 STATE_PATH="$SCRIPT_DIR/spotify_mac_watcher_state.json"
 ENV_PATH="$SCRIPT_DIR/.env"
 DOMAIN="gui/$UID/$LABEL"
+PLIST_PATH="$HOME/Library/LaunchAgents/$LABEL.plist"
+CONFIGURED_PYTHON="$(plutil -extract EnvironmentVariables.PYTHON_BIN raw -o - "$PLIST_PATH" 2>/dev/null || true)"
+PYTHON_BIN="${PYTHON_BIN:-${CONFIGURED_PYTHON:-$(command -v python3 || true)}}"
 
-if launchctl print "$DOMAIN" >/dev/null 2>&1; then
-    echo "Watcher: running"
+if AGENT_STATUS="$(launchctl print "$DOMAIN" 2>/dev/null)"; then
+    if printf '%s\n' "$AGENT_STATUS" | grep -qE '^[[:space:]]*pid = [0-9]+'; then
+        echo "Watcher: running"
+    else
+        echo "Watcher: LOADED BUT NOT RUNNING"
+        echo "Check log: $HOME/Library/Logs/InkyPi/spotify-mac-watcher.log"
+    fi
 else
     echo "Watcher: NOT RUNNING"
     echo "Repair: bash $SCRIPT_DIR/install_launch_agent.sh"
 fi
 
-BTM_STATUS="$(/usr/bin/python3 - "$LABEL" <<'PY'
+if [[ -z "$PYTHON_BIN" ]] || ! "$PYTHON_BIN" -c 'import requests'; then
+    echo "Python: NOT WORKING (${PYTHON_BIN:-not found})"
+    echo "Repair with a working interpreter: PYTHON_BIN=/path/to/python3 bash $SCRIPT_DIR/install_launch_agent.sh"
+    exit 1
+fi
+echo "Python: working ($PYTHON_BIN)"
+
+BTM_STATUS="$("$PYTHON_BIN" - "$LABEL" <<'PY'
 import subprocess
 import sys
 
@@ -43,7 +58,7 @@ else
 fi
 
 if [[ -f "$STATE_PATH" ]]; then
-    /usr/bin/python3 - "$STATE_PATH" <<'PY'
+    "$PYTHON_BIN" - "$STATE_PATH" <<'PY'
 import json
 import sys
 from datetime import datetime
@@ -63,7 +78,7 @@ else
 fi
 
 PI_BASE_URL="$(sed -n 's/^PI_BASE_URL=//p' "$ENV_PATH" 2>/dev/null | tail -n 1)"
-RESOLVED_BASE_URL="$(/usr/bin/python3 - "$STATE_PATH" 2>/dev/null <<'PY'
+RESOLVED_BASE_URL="$("$PYTHON_BIN" - "$STATE_PATH" 2>/dev/null <<'PY'
 import json
 import sys
 

@@ -7,8 +7,15 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PLIST_PATH="$HOME/Library/LaunchAgents/$LABEL.plist"
 LOG_DIR="$HOME/Library/Logs/InkyPi"
 LOG_PATH="$LOG_DIR/spotify-mac-watcher.log"
-PYTHON_BIN="${PYTHON_BIN:-/usr/bin/python3}"
+PYTHON_BIN="${PYTHON_BIN:-$(command -v python3 || true)}"
 RUNNER_PATH="$SCRIPT_DIR/inkypi-spotify-watcher"
+
+if [[ -z "$PYTHON_BIN" ]] || ! "$PYTHON_BIN" -c 'import requests'; then
+    echo "Python could not start or import requests: ${PYTHON_BIN:-not found}" >&2
+    echo "Stopped before changing the login service. Choose a working Python with PYTHON_BIN." >&2
+    exit 1
+fi
+echo "Using Python: $PYTHON_BIN"
 
 mkdir -p "$HOME/Library/LaunchAgents" "$LOG_DIR"
 
